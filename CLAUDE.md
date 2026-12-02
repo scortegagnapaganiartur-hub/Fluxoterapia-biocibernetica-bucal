@@ -12,6 +12,9 @@ PWA separado do app do consultório (Consult.rio) — leituras de biocibernétic
 - `src/data/baseConhecimento.js` — quadrantes, 32 dentes, elementos, condições, sintomas, Sete Raios
 - `src/lib/motor.js` — motor de regras determinístico (perguntas e roteiro), funciona offline
 - `src/pages/Leitura.jsx` — fluxo em 3 etapas (corpo e dentes → perguntas → roteiro)
+- `src/pages/Retornos.jsx` — sessões de retorno, gráfico, fotos (IndexedDB via `src/lib/fotos.js`)
+- `src/data/dentesDetalhe.js` — ficha por dente (11–26 do terapeuta; 26-perguntas a 48 rascunho para revisão)
+- `src/lib/personalizacao.js` — textos editados pelo terapeuta aplicados por cima da base
 
 ## Regras não negociáveis
 - Nunca chamar o resultado de "diagnóstico" — sempre "leitura" ou "roteiro"

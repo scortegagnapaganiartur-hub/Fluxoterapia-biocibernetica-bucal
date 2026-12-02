@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Users, BookOpen, HardDrive } from 'lucide-react'
 import { carregar, salvar } from './lib/storage'
+import { aplicarPersonalizacao } from './lib/personalizacao'
 import { AVISO } from './data/baseConhecimento'
 import Clientes from './pages/Clientes'
 import ClienteDetalhe from './pages/ClienteDetalhe'
@@ -20,6 +21,20 @@ export default function App() {
   // tela dentro da aba Clientes: { tipo: 'lista' } | { tipo: 'cliente', id } | { tipo: 'leitura', id, clienteId, voltar }
   const [tela, setTela] = useState({ tipo: 'lista' })
   const [erroSalvar, setErroSalvar] = useState(false)
+
+  // aplica os textos editados antes de qualquer tela ler a base
+  useMemo(() => aplicarPersonalizacao(dados.personalizacao), [dados.personalizacao])
+
+  function personalizar(tipo, chave, valor) {
+    setDados((d) => {
+      const p = { ...(d.personalizacao || {}) }
+      const grupo = { ...(p[tipo] || {}) }
+      if (valor) grupo[chave] = valor
+      else delete grupo[chave]
+      p[tipo] = grupo
+      return { ...d, personalizacao: p }
+    })
+  }
 
   useEffect(() => {
     setErroSalvar(!salvar(dados))
@@ -41,6 +56,7 @@ export default function App() {
 
   function excluirCliente(id) {
     setDados((d) => ({
+      ...d,
       clientes: d.clientes.filter((c) => c.id !== id),
       leituras: d.leituras.filter((l) => l.cliente_id !== id),
     }))
@@ -66,7 +82,7 @@ export default function App() {
   }
 
   let conteudo = null
-  if (aba === 'estudo') conteudo = <Estudo />
+  if (aba === 'estudo') conteudo = <Estudo personalizacao={dados.personalizacao} onPersonalizar={personalizar} />
   else if (aba === 'dados') conteudo = <Dados dados={dados} onImportar={setDados} />
   else if (tela.tipo === 'cliente') {
     const cliente = dados.clientes.find((c) => c.id === tela.id)

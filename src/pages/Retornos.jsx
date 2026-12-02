@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, Printer, Pencil, Trash2, Sparkles } from 'lucide-react'
 import GraficoEvolucao from '../components/GraficoEvolucao'
+import { CamposFoto, CompararFotos } from '../components/Fotos'
+import { apagarFoto } from '../lib/fotos'
 import { AVISO, DENTES, ELEMENTOS, RAIOS, SINTOMAS } from '../data/baseConhecimento'
 import {
   ESTAGIOS_CONSCIENCIA, MOBILIDADE_MANDIBULAR, PROGRESSO_SINTOMA, STATUS_CHAKRA,
@@ -90,6 +92,7 @@ function vazio(leitura, anteriores) {
     situacao_odonto: '',
     proxima_dias: '',
     proximo_foco: '',
+    fotos: {},
   }
 }
 
@@ -151,6 +154,7 @@ export default function Retornos({ leitura, cliente, onSalvar, onVoltar }) {
 
   function excluir(s) {
     if (!window.confirm(`Apagar a ${s.numero}ª sessão?`)) return
+    Object.values(s.fotos || {}).forEach((id) => apagarFoto(id).catch(() => {}))
     onSalvar(sessoes.filter((x) => x.id !== s.id))
     if (f.id === s.id) setF(vazio(leitura, sessoes.filter((x) => x.id !== s.id)))
   }
@@ -227,6 +231,13 @@ export default function Retornos({ leitura, cliente, onSalvar, onVoltar }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {sessoes.some((s) => Object.keys(s.fotos || {}).length) && (
+        <div className="card" style={{ marginTop: 10 }}>
+          <div className="label">Antes e depois</div>
+          <CompararFotos sessoes={sessoes} />
         </div>
       )}
 
@@ -327,6 +338,11 @@ export default function Retornos({ leitura, cliente, onSalvar, onVoltar }) {
           <Escolha opcoes={STATUS_CHAKRA} valor={f.chakra_status} onChange={(v) => campo('chakra_status', v)} />
           <label className="label" htmlFor="r-raio" style={{ marginTop: 12 }}>Notas sobre a transição de Raio</label>
           <textarea id="r-raio" className="input" style={{ minHeight: 50 }} value={f.notas_raio} onChange={(e) => campo('notas_raio', e.target.value)} />
+        </div>
+
+        <div className="card">
+          <div className="section-title" style={{ marginTop: 0 }}>Fotos da sessão</div>
+          <CamposFoto fotos={f.fotos || {}} onChange={(v) => campo('fotos', v)} />
         </div>
 
         <div className="card">

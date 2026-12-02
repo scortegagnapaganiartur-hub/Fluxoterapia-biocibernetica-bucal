@@ -1,7 +1,9 @@
 // Tudo fica só neste aparelho (localStorage). Nada vai para a internet.
+import { todasFotos, substituirFotos } from './fotos'
+
 const CHAVE = 'biociber:v1'
 
-const VAZIO = { clientes: [], leituras: [] }
+const VAZIO = { clientes: [], leituras: [], personalizacao: {} }
 
 export function carregar() {
   try {
@@ -11,6 +13,7 @@ export function carregar() {
     return {
       clientes: Array.isArray(dados.clientes) ? dados.clientes : [],
       leituras: Array.isArray(dados.leituras) ? dados.leituras : [],
+      personalizacao: dados.personalizacao && typeof dados.personalizacao === 'object' ? dados.personalizacao : {},
     }
   } catch {
     return { ...VAZIO }
@@ -43,8 +46,9 @@ export function dataBR(iso) {
   return `${d}/${m}/${a}`
 }
 
-export function exportarBackup(dados) {
-  const blob = new Blob([JSON.stringify({ app: 'biociber', versao: 1, exportado_em: new Date().toISOString(), ...dados }, null, 2)], {
+export async function exportarBackup(dados) {
+  const fotos = await todasFotos()
+  const blob = new Blob([JSON.stringify({ app: 'biociber', versao: 1, exportado_em: new Date().toISOString(), ...dados, fotos })], {
     type: 'application/json',
   })
   const url = URL.createObjectURL(blob)
@@ -81,5 +85,9 @@ export async function lerBackup(arquivo) {
   if (dados.app !== 'biociber' || !Array.isArray(dados.clientes) || !Array.isArray(dados.leituras)) {
     throw new Error('Arquivo não é um backup deste app.')
   }
-  return { clientes: dados.clientes, leituras: dados.leituras }
+  return { clientes: dados.clientes, leituras: dados.leituras, personalizacao: dados.personalizacao || {}, fotos: Array.isArray(dados.fotos) ? dados.fotos : [] }
+}
+
+export async function restaurarFotos(fotos) {
+  try { await substituirFotos(fotos) } catch { /* sem IndexedDB */ }
 }

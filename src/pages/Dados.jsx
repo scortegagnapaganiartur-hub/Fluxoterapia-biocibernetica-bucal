@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Download, Upload } from 'lucide-react'
-import { exportarBackup, lerBackup } from '../lib/storage'
+import { exportarBackup, lerBackup, restaurarFotos } from '../lib/storage'
 import { AVISO } from '../data/baseConhecimento'
 
 export default function Dados({ dados, onImportar }) {
@@ -14,8 +14,9 @@ export default function Dados({ dados, onImportar }) {
     setMsg('')
     setErro('')
     try {
-      const novos = await lerBackup(arquivo)
+      const { fotos, ...novos } = await lerBackup(arquivo)
       if (!window.confirm(`Substituir os dados deste aparelho por ${novos.clientes.length} cliente(s) e ${novos.leituras.length} leitura(s) do backup?`)) return
+      await restaurarFotos(fotos)
       onImportar(novos)
       setMsg('Backup restaurado.')
     } catch (err) {
@@ -25,7 +26,8 @@ export default function Dados({ dados, onImportar }) {
 
   function apagarTudo() {
     if (!window.confirm('Apagar TODOS os clientes e leituras deste aparelho? Faça um backup antes. Não dá para desfazer.')) return
-    onImportar({ clientes: [], leituras: [] })
+    restaurarFotos([])
+    onImportar({ clientes: [], leituras: [], personalizacao: dados.personalizacao || {} })
     setMsg('Dados apagados.')
   }
 
@@ -43,7 +45,7 @@ export default function Dados({ dados, onImportar }) {
       </div>
 
       <div className="stack" style={{ marginTop: 14 }}>
-        <button className="btn btn-primary btn-full" onClick={() => { exportarBackup(dados); setMsg('Arquivo de backup baixado.') }}>
+        <button className="btn btn-primary btn-full" onClick={async () => { setMsg('Preparando o arquivo...'); await exportarBackup(dados); setMsg('Arquivo de backup baixado.') }}>
           <Download size={16} /> Baixar backup
         </button>
         <label className="btn btn-full">
