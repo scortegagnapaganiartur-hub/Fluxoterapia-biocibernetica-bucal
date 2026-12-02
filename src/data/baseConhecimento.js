@@ -7,6 +7,8 @@
 // resultado como "leitura" e "roteiro", nunca como diagnóstico.
 // ============================================================================
 
+import { DENTES_DETALHE } from './dentesDetalhe'
+
 export const AVISO =
   'Prática complementar e integrativa. As leituras e roteiros deste app não são diagnóstico e não substituem avaliação médica, odontológica ou psicológica.'
 
@@ -244,18 +246,22 @@ for (const q of [1, 2, 3, 4]) {
     const el = ELEMENTOS[elemento]
     const perfil = perfilDoDente(q, p, elemento)
     const extra = perguntaExtra(q, elemento)
+    const det = DENTES_DETALHE[numero]
     DENTES[numero] = {
       numero,
       nome: `${NOMES_POSICAO[p]} ${QUADRANTES[q].nome.toLowerCase()}`,
       quadrante: q,
       elemento,
-      meridianos: perfil.meridianos,
-      estruturas: perfil.orgaos,
-      vertebras: perfil.vertebras,
-      tema: perfil.tema,
+      meridianos: det?.meridianos || perfil.meridianos,
+      estruturas: det ? [...det.orgaos, ...det.glandulas, ...det.sentidos, ...det.articulacoes].join(', ') + '.' : perfil.orgaos,
+      vertebras: det?.vertebras || perfil.vertebras,
+      tema: det?.tema || perfil.tema,
       temaElemento: el.tema,
       detalhe: detalheDoDente(q, p, elemento),
-      perguntas: extra ? [extra, ...el.perguntas] : el.perguntas,
+      resumo: det?.resumo || '',
+      erupcao: det?.erupcao || '',
+      vollKramer: det ? { orgaos: det.orgaos, glandulas: det.glandulas, sentidos: det.sentidos, articulacoes: det.articulacoes } : null,
+      perguntas: det?.perguntas || (extra ? [extra, ...el.perguntas] : el.perguntas),
     }
   }
 }
