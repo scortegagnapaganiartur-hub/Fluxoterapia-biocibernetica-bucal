@@ -228,6 +228,8 @@ textarea.input { resize: vertical; min-height: 90px; line-height: 1.5; }
   .page { padding: 0; }
   .card { border: 1px solid #ccc; }
   .raio-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; }
+  .tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .grafico-evolucao { max-width: 420px; margin: 0 auto; }
   textarea.input { border: none; padding: 0; background: none; min-height: 0; resize: none; overflow: visible; }
   .print-text { white-space: pre-wrap; }
 }

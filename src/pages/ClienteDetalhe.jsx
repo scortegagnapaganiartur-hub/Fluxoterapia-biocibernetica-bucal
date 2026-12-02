@@ -45,6 +45,7 @@ export default function ClienteDetalhe({ cliente, leituras, onVoltar, onSalvar, 
                 <div className="small muted">
                   {STATUS[l.status]}
                   {chave && DENTES[chave] ? ` · dente-chave ${chave} (${ELEMENTOS[DENTES[chave].elemento].nome})` : ''}
+                  {l.retornos?.length ? ` · ${l.retornos.length} retorno(s)` : ''}
                   {l.evolucoes?.length ? ` · ${l.evolucoes.length} evolução(ões)` : ''}
                 </div>
               </div>

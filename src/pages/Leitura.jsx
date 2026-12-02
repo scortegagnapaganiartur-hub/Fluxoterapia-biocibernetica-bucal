@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, Printer, Sparkles, RefreshCw, Trash2, Plus, Check } from 'lucide-react'
+import { ChevronLeft, Printer, Sparkles, RefreshCw, Trash2, Plus, Check, Activity, ChevronRight } from 'lucide-react'
 import Odontograma from '../components/Odontograma'
 import FichaDente from '../components/FichaDente'
 import Modal from '../components/Modal'
 import CampoTexto from '../components/CampoTexto'
 import RaioNascimentoCard from '../components/RaioNascimentoCard'
+import Retornos from './Retornos'
 import {
   AVISO, CONDICOES, SINTOMAS, DENTES, ELEMENTOS, QUADRANTES, RAIOS, STATUS,
 } from '../data/baseConhecimento'
@@ -38,6 +39,7 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
   const [sujo, setSujo] = useState(false)
   const [msg, setMsg] = useState('')
   const [novaEvolucao, setNovaEvolucao] = useState('')
+  const [modo, setModo] = useState('leitura')
 
   const cliente = clientes.find((c) => c.id === l.cliente_id)
   const nascimento = cliente?.nascimento || l.nascimento || ''
@@ -116,6 +118,17 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
   }
 
   const r = l.roteiro
+
+  if (modo === 'retornos') {
+    return (
+      <Retornos
+        leitura={l}
+        cliente={cliente}
+        onSalvar={(lista) => gravar({ retornos: lista, status: lista.length ? 'em_acompanhamento' : l.status })}
+        onVoltar={() => { setModo('leitura'); window.scrollTo(0, 0) }}
+      />
+    )
+  }
 
   return (
     <div className="page">
@@ -380,6 +393,25 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
             <div className="section-title" style={{ marginTop: 0 }}>4. Observações e encaminhamentos</div>
             <CampoTexto value={r.textos.observacoes} onChange={(v) => mudarTexto('observacoes', v)} />
           </div>
+
+          <button
+            className="card between no-print"
+            style={{ width: '100%', textAlign: 'left', background: 'var(--primary-soft)', borderColor: '#D8CCEA' }}
+            onClick={() => { gravar(); setModo('retornos'); window.scrollTo(0, 0) }}
+          >
+            <div className="row" style={{ gap: 10 }}>
+              <Activity size={20} color="var(--primary)" />
+              <div>
+                <div style={{ fontWeight: 700, color: 'var(--primary)' }}>Retornos de fluxoterapia</div>
+                <div className="small muted">
+                  {(l.retornos || []).length
+                    ? `${l.retornos.length} sessão(ões) · gráfico de evolução e relatório`
+                    : 'Registrar evolução emocional, postural e energética'}
+                </div>
+              </div>
+            </div>
+            <ChevronRight size={18} className="muted" />
+          </button>
 
           <div className="card">
             <div className="section-title" style={{ marginTop: 0 }}>Evolução pós-sessão</div>
