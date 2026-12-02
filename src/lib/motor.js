@@ -46,15 +46,27 @@ function hash(str) {
 // --------------------------------------------------------------------------
 // Pontuações
 // --------------------------------------------------------------------------
+// Pontuação = peso da alteração + 3 por sinal no corpo que converge com o
+// dente (dente na matriz do sinal) + 1 se só o Elemento converge.
 function pontuarDentes(achados, sintomas) {
-  const elementosSintomas = sintomas.map((s) => SINTOMAS[s]?.elemento).filter(Boolean)
   return achados
     .map((a) => {
       const d = DENTES[a.dente]
       const c = CONDICOES[a.condicao]
       if (!d || !c) return null
-      const bonus = elementosSintomas.filter((e) => e === d.elemento).length
-      return { ...a, dente: d.numero, info: d, cond: c, pontos: c.peso + bonus }
+      const convergentes = []
+      let bonus = 0
+      for (const s of sintomas) {
+        const info = SINTOMAS[s]
+        if (!info) continue
+        if (info.dentes.includes(d.numero)) {
+          bonus += 3
+          convergentes.push(info.label.toLowerCase())
+        } else if (info.elementos.includes(d.elemento)) {
+          bonus += 1
+        }
+      }
+      return { ...a, dente: d.numero, info: d, cond: c, pontos: c.peso + bonus, convergentes }
     })
     .filter(Boolean)
     .sort((x, y) => y.pontos - x.pontos || x.dente - y.dente)
@@ -122,7 +134,7 @@ export function escolherRaios({ achados = [], sintomas = [] }) {
   }
   ordem = ordem.slice(0, 3)
 
-  const papeis = ['Principal', 'Apoio', 'Reestruturação']
+  const papeis = ['Principal', 'Apoio imediato', 'Reestruturação']
   return ordem.map((n, i) => ({
     papel: papeis[i],
     raio: n,
@@ -146,6 +158,17 @@ function juntar(itens) {
   return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
 }
 
+export function calcularConvergencias(achados = [], sintomas = []) {
+  const marcados = achados.map((a) => a.dente)
+  return sintomas
+    .map((s) => {
+      const info = SINTOMAS[s]
+      if (!info) return null
+      return { id: s, info, dentes: info.dentes.filter((d) => marcados.includes(d)) }
+    })
+    .filter(Boolean)
+}
+
 export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascimento = '' }) {
   const pontuados = pontuarDentes(achados, sintomas)
   const chave = pontuados.slice(0, 3)
@@ -153,8 +176,7 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascime
 
   const porElemento = somarPor(pontuados, (p) => p.info.elemento)
   for (const s of sintomas) {
-    const e = SINTOMAS[s]?.elemento
-    if (e) porElemento[e] = (porElemento[e] || 0) + 1
+    for (const e of SINTOMAS[s]?.elementos || []) porElemento[e] = (porElemento[e] || 0) + 1
   }
   const elementoPrincipal = maior(porElemento)
   const quadranteDominante = maior(somarPor(pontuados, (p) => p.info.quadrante))
@@ -171,6 +193,9 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascime
       `Na leitura biocibernética, essa combinação aponta para uma dinâmica de ${dentePrincipal.cond.dinamica.toLowerCase()} — ${dentePrincipal.cond.leitura} — ` +
       `no campo de ${ELEMENTOS[d.elemento].orgaos.toLowerCase()} e no tema: ${d.tema.charAt(0).toLowerCase()}${d.tema.slice(1)}`,
     )
+    if (dentePrincipal.convergentes.length) {
+      partesLeitura.push(`Por que este é o dente-chave: além da alteração relatada, ele converge com ${juntar(dentePrincipal.convergentes)}.`)
+    }
     if (d.detalhe) partesLeitura.push(d.detalhe)
   }
   if (chave.length > 1) {
@@ -218,14 +243,14 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascime
   }
 
   const pontosMio = []
-  const temATM = sintomas.includes('bruxismo_apertamento') || sintomas.includes('dor_atm') ||
-    achados.some((a) => a.condicao === 'desgaste_bruxismo' || a.condicao === 'interferencia_oclusal')
-  if (temATM) pontosMio.push('ATM, masseter e temporal: deslizamentos lentos, sem pressão forte')
-  if (sintomas.includes('bola_na_garganta')) pontosMio.push('Região supra e infra-hióidea: toques muito leves, acompanhando a deglutição')
-  if (sintomas.includes('tensao_cervical') || achados.some((a) => a.condicao === 'incluso_impactado')) {
-    pontosMio.push('Cadeia cervical: trapézio superior, esternocleidomastóideo e suboccipitais')
+  for (const s of sintomas) {
+    for (const m of SINTOMAS[s]?.miofascial || []) if (!pontosMio.includes(m)) pontosMio.push(m)
   }
-  if (sintomas.includes('dor_lombar')) pontosMio.push('Região lombar e quadrado lombar')
+  const temATM = achados.some((a) => a.condicao === 'desgaste_bruxismo' || a.condicao === 'interferencia_oclusal')
+  if (temATM && !sintomas.includes('bruxismo_apertamento')) pontosMio.push('Masseter e temporal: deslizamentos lentos, sem pressão forte')
+  if (achados.some((a) => a.condicao === 'incluso_impactado') && !sintomas.includes('tensao_cervical')) {
+    pontosMio.push('Cadeia cervical alta: suboccipitais e esternocleidomastóideo')
+  }
   const vertebras = [...new Set(chave.map((c) => c.info.vertebras))]
   if (vertebras.length) pontosMio.push(`Segmentos da coluna correspondentes: ${vertebras.join(' · ')}`)
   if (!pontosMio.length) pontosMio.push('ATM e cervical, de forma suave, como abertura geral')
@@ -237,6 +262,10 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascime
     if (vistas.has(p.cond.dinamica)) continue
     vistas.add(p.cond.dinamica)
     dinamicas.push(`   • ${p.cond.dinamica} (dente ${p.dente}): ${p.cond.estrategia}\n     Respiração: ${p.cond.respiracao}`)
+  }
+  for (const s of sintomas) {
+    const info = SINTOMAS[s]
+    if (info) dinamicas.push(`   • ${info.label}: ${info.acao}`)
   }
   passos.push(
     dinamicas.length
@@ -263,15 +292,27 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascime
     'Permaneça alguns instantes sentindo essas cores. Quando estiver pronto(a), mexa devagar as mãos e os pés e abra os olhos.',
   ].filter(Boolean).join('\n\n')
 
-  // 4. Observações e encaminhamentos ---------------------------------------------
+  // Convergências corpo-dente ------------------------------------------------------
+  const conv = calcularConvergencias(achados, sintomas)
+  const convergencias = conv.length
+    ? conv.map((c) => [
+      `${c.info.nome.toUpperCase()}`,
+      c.dentes.length ? `Dentes marcados que convergem: ${c.dentes.join(', ')}.` : 'Nenhum dente marcado converge com este sinal; olhar o campo como um todo.',
+      `Na leitura biocibernética: ${c.info.mecanismo}`,
+      `Ponte emocional: ${c.info.ponte}`,
+      `Condução: ${c.info.acao}`,
+    ].join('\n')).join('\n\n')
+    : ''
+
+  // 5. Observações e encaminhamentos ---------------------------------------------
   const obs = [
-    'Esta leitura não indica nenhum procedimento odontológico. Qualquer decisão sobre tratamento dentário (restaurar, tratar canal, extrair) é do dentista, com base em exame clínico.',
+    'Esta leitura não indica nenhum procedimento odontológico. Qualquer decisão sobre tratamento dentário (restaurar, tratar canal, extrair, ajustar a mordida) é do dentista, com base em exame clínico.',
   ]
-  if (achados.some((a) => a.condicao === 'necrose_dor_aguda')) {
-    obs.push('Dor aguda ou suspeita de necrose relatada: orientar a pessoa a procurar o dentista o quanto antes. A prática complementar não substitui esse atendimento.')
-  }
-  if (achados.some((a) => a.condicao === 'retratacao_periodontal')) {
-    obs.push('Retração gengival relatada: sugerir acompanhamento periodontal com o dentista.')
+  const vistosEnc = new Set()
+  for (const p of pontuados) {
+    if (vistosEnc.has(p.cond.encaminhamento)) continue
+    vistosEnc.add(p.cond.encaminhamento)
+    obs.push(p.cond.encaminhamento)
   }
   if (sintomas.includes('gastrite_refluxo') || sintomas.includes('constipacao')) {
     obs.push('Sintomas digestivos persistentes merecem avaliação médica.')
@@ -287,6 +328,7 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascime
     raios,
     textos: {
       leitura: partesLeitura.join('\n\n'),
+      convergencias,
       fluxo: passos.join('\n\n'),
       visualizacao,
       observacoes: lista(obs),

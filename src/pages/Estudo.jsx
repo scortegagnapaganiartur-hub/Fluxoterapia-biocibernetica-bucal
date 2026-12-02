@@ -3,13 +3,14 @@ import Odontograma from '../components/Odontograma'
 import FichaDente from '../components/FichaDente'
 import RaioNascimentoCard from '../components/RaioNascimentoCard'
 import { RAIO_NASCIMENTO } from '../data/raioNascimento'
-import { QUADRANTES, ELEMENTOS, CONDICOES, RAIOS, DENTES, ALERTA_GESTANTES } from '../data/baseConhecimento'
+import { QUADRANTES, ELEMENTOS, CONDICOES, RAIOS, DENTES, ALERTA_GESTANTES, SINTOMAS } from '../data/baseConhecimento'
 
 const SECOES = [
   ['mapa', 'Mapa'],
   ['elementos', 'Elementos'],
   ['quadrantes', 'Quadrantes'],
   ['dinamicas', 'Dinâmicas'],
+  ['convergencias', 'Corpo × dentes'],
   ['raios', 'Raios'],
   ['nascimento', 'Raio de nascimento'],
 ]
@@ -86,7 +87,26 @@ export default function Estudo() {
               <div style={{ fontWeight: 700 }}>{c.label}</div>
               <div className="small"><b>{c.dinamica}:</b> {c.leitura}.</div>
               <div className="small" style={{ marginTop: 4 }}><b>Estratégia:</b> {c.estrategia}</div>
+              <div className="small muted" style={{ marginTop: 4 }}>Peso na escolha do dente-chave: {c.peso} · {c.encaminhamento}</div>
               <div className="small"><b>Respiração:</b> {c.respiracao}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {secao === 'convergencias' && (
+        <div className="stack">
+          {Object.values(SINTOMAS).map((c) => (
+            <div key={c.nome} className="card">
+              <div style={{ fontWeight: 700 }}>{c.nome}</div>
+              <div className="row wrap" style={{ gap: 4, margin: '6px 0' }}>
+                {c.elementos.map((e) => <span key={e} className="tag" style={{ background: ELEMENTOS[e].cor, color: '#fff' }}>{ELEMENTOS[e].nome}</span>)}
+                <span className="tag">dentes {c.dentes.join(', ')}</span>
+              </div>
+              <div className="small"><b>Leitura:</b> {c.mecanismo}</div>
+              <div className="small" style={{ marginTop: 4 }}><b>Ponte emocional:</b> {c.ponte}</div>
+              <div className="small" style={{ marginTop: 4 }}><b>Condução:</b> {c.acao}</div>
+              <div className="small" style={{ marginTop: 4 }}><b>Liberação miofascial:</b> {c.miofascial.join('; ')}.</div>
             </div>
           ))}
         </div>

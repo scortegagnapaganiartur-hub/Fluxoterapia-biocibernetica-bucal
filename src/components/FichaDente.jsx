@@ -22,8 +22,11 @@ export default function FichaDente({ numero, condicao, notas, compacta = false, 
       </div>
       <div className="small"><b>Meridianos:</b> {d.meridianos.join(' · ')}</div>
       <div className="small"><b>Vértebras:</b> {d.vertebras}</div>
-      {!compacta && <div className="small"><b>Estruturas:</b> {d.estruturas}</div>}
+      {!compacta && <div className="small"><b>Órgãos e estruturas:</b> {d.estruturas}</div>}
       <div className="small" style={{ marginTop: 6 }}><b>Tema emocional:</b> {d.tema}</div>
+      {!compacta && d.temaElemento && (
+        <div className="small muted" style={{ marginTop: 4 }}><b>Tema do Elemento {el.nome}:</b> {d.temaElemento}</div>
+      )}
       {d.detalhe && <div className="small muted" style={{ marginTop: 4 }}>{d.detalhe}</div>}
       {c && (
         <div className="small" style={{ marginTop: 6, background: '#FBF7F2', borderRadius: 10, padding: 8 }}>

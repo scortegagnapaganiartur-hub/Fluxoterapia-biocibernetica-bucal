@@ -8,7 +8,7 @@ import RaioNascimentoCard from '../components/RaioNascimentoCard'
 import {
   AVISO, CONDICOES, SINTOMAS, DENTES, ELEMENTOS, QUADRANTES, RAIOS, STATUS,
 } from '../data/baseConhecimento'
-import { gerarPerguntas, gerarRoteiro } from '../lib/motor'
+import { gerarPerguntas, gerarRoteiro, calcularConvergencias } from '../lib/motor'
 import { novoId, dataBR, hojeISO } from '../lib/storage'
 
 function leituraVazia(clienteId) {
@@ -43,6 +43,7 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
   const nascimento = cliente?.nascimento || l.nascimento || ''
   const marcados = useMemo(() => Object.fromEntries(l.achados.map((a) => [a.dente, a.condicao])), [l.achados])
   const perguntas = useMemo(() => gerarPerguntas(l), [l.achados, l.sintomas])
+  const convergencias = useMemo(() => calcularConvergencias(l.achados, l.sintomas), [l.achados, l.sintomas])
 
   function mudar(campos) {
     setL((atual) => ({ ...atual, ...campos }))
@@ -224,6 +225,22 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
           </div>
 
           <div className="painel-sticky">
+            {convergencias.length > 0 && (
+              <div className="card" style={{ marginBottom: 12 }}>
+                <div className="label">Convergências corpo-dente</div>
+                <div className="stack">
+                  {convergencias.map((c) => (
+                    <div key={c.id} className="small">
+                      <b>{c.info.label}</b>{' '}
+                      {c.dentes.length
+                        ? <span className="tag" style={{ background: '#FFF1E4', color: '#8A5223' }}>dentes {c.dentes.join(', ')}</span>
+                        : <span className="muted">— nenhum dente marcado converge</span>}
+                      <div className="muted tiny" style={{ marginTop: 2 }}>Ponte emocional: {c.info.ponte}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="section-title" style={{ marginTop: 0 }}>Raio-X biocibernético</div>
             {l.achados.length === 0 ? (
               <div className="card empty small">Marque um dente no mapa para ver Elemento, meridianos, vértebras e tema emocional.</div>
@@ -326,6 +343,13 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
             <div className="section-title" style={{ marginTop: 0 }}>1. Leitura sistêmica e dente-chave</div>
             <CampoTexto value={r.textos.leitura} onChange={(v) => mudarTexto('leitura', v)} />
           </div>
+
+          {r.textos.convergencias && (
+            <div className="card">
+              <div className="section-title" style={{ marginTop: 0 }}>Convergências corpo-dente</div>
+              <CampoTexto value={r.textos.convergencias} onChange={(v) => mudarTexto('convergencias', v)} minHeight={160} />
+            </div>
+          )}
 
           <div className="card">
             <div className="section-title" style={{ marginTop: 0 }}>2. Roteiro de fluxoterapia</div>
