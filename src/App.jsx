@@ -89,6 +89,7 @@ export default function App() {
         inicial={existente}
         clienteId={tela.clienteId}
         clientes={dados.clientes}
+        onSalvarCliente={salvarCliente}
         onSalvar={salvarLeitura}
         onExcluir={(id) => { excluirLeitura(id); setTela(tela.voltar || { tipo: 'lista' }) }}
         onVoltar={() => setTela(tela.voltar || { tipo: 'lista' })}
@@ -104,6 +105,7 @@ export default function App() {
         onSalvarCliente={salvarCliente}
         onAbrirLeitura={(l) => setTela({ tipo: 'leitura', chave: Date.now(), id: l.id, clienteId: l.cliente_id, voltar: { tipo: 'lista' } })}
         onNovaLeitura={() => setTela({ tipo: 'leitura', chave: Date.now(), id: null, clienteId: null, voltar: { tipo: 'lista' } })}
+        onIrBackup={() => setAba('dados')}
       />
     )
   }

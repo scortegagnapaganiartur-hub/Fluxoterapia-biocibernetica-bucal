@@ -12,6 +12,7 @@ export default function ClienteForm({ inicial, onClose, onSalvar }) {
     e.preventDefault()
     if (!nome.trim()) return
     onSalvar({
+      ...(inicial || {}),
       id: inicial?.id || novoId(),
       criado_em: inicial?.criado_em || new Date().toISOString(),
       nome: nome.trim(),

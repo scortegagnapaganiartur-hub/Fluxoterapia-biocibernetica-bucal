@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, Printer, Sparkles, RefreshCw, Trash2, Plus, Check, Activity, ChevronRight } from 'lucide-react'
+import { ChevronLeft, Printer, Sparkles, RefreshCw, Trash2, Plus, Check, Activity, ChevronRight, Wind, Gift } from 'lucide-react'
 import Odontograma from '../components/Odontograma'
 import FichaDente from '../components/FichaDente'
 import Modal from '../components/Modal'
 import CampoTexto from '../components/CampoTexto'
 import RaioNascimentoCard from '../components/RaioNascimentoCard'
 import Retornos from './Retornos'
+import MaterialCliente from './MaterialCliente'
+import GuiaRespiracao, { PADRAO_POR_CONDICAO } from '../components/GuiaRespiracao'
+import LeitorVoz from '../components/LeitorVoz'
+import MapaCorpo from '../components/MapaCorpo'
+import TermoConsentimento from '../components/TermoConsentimento'
 import {
   AVISO, CONDICOES, SINTOMAS, DENTES, ELEMENTOS, QUADRANTES, RAIOS, STATUS,
 } from '../data/baseConhecimento'
@@ -32,7 +37,7 @@ function leituraVazia(clienteId) {
   }
 }
 
-export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcluir, onVoltar }) {
+export default function Leitura({ inicial, clienteId, clientes, onSalvar, onSalvarCliente, onExcluir, onVoltar }) {
   const [l, setL] = useState(() => inicial || leituraVazia(clienteId))
   const [passo, setPasso] = useState(inicial?.roteiro ? 3 : 1)
   const [denteAberto, setDenteAberto] = useState(null)
@@ -40,6 +45,8 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
   const [msg, setMsg] = useState('')
   const [novaEvolucao, setNovaEvolucao] = useState('')
   const [modo, setModo] = useState('leitura')
+  const [guia, setGuia] = useState(false)
+  const [termo, setTermo] = useState(false)
 
   const cliente = clientes.find((c) => c.id === l.cliente_id)
   const nascimento = cliente?.nascimento || l.nascimento || ''
@@ -119,6 +126,17 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
 
   const r = l.roteiro
 
+  if (modo === 'cliente') {
+    return (
+      <MaterialCliente
+        leitura={l}
+        cliente={cliente}
+        nascimento={nascimento}
+        onVoltar={() => { setModo('leitura'); window.scrollTo(0, 0) }}
+      />
+    )
+  }
+
   if (modo === 'retornos') {
     return (
       <Retornos
@@ -184,6 +202,14 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
                   />
                 )}
               </div>
+            )}
+
+            {cliente && !cliente.consentimento && (
+              <button className="card row" style={{ width: '100%', textAlign: 'left', background: '#FFF6EC', borderColor: '#F0D9C0' }} onClick={() => setTermo(true)}>
+                <span className="small" style={{ color: '#8A5223' }}>
+                  <b>Termo de consentimento pendente.</b> Toque para a pessoa ler e assinar com o dedo.
+                </span>
+              </button>
             )}
 
             <div className="card">
@@ -367,6 +393,9 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
           <div className="card">
             <div className="section-title" style={{ marginTop: 0 }}>2. Roteiro de fluxoterapia</div>
             <CampoTexto value={r.textos.fluxo} onChange={(v) => mudarTexto('fluxo', v)} minHeight={200} />
+            <button className="btn btn-soft btn-full no-print" style={{ marginTop: 8 }} onClick={() => setGuia(true)}>
+              <Wind size={16} /> Guia de respiração
+            </button>
           </div>
 
           <div className="card">
@@ -385,8 +414,11 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
                 )
               })}
             </div>
+            <div className="label" style={{ marginTop: 14 }}>Chakras-alvo no corpo</div>
+            <MapaCorpo raios={r.raios} />
             <div className="label" style={{ marginTop: 14 }}>Visualização guiada (para ler ao final da sessão)</div>
             <CampoTexto value={r.textos.visualizacao} onChange={(v) => mudarTexto('visualizacao', v)} minHeight={180} />
+            <LeitorVoz texto={r.textos.visualizacao} />
           </div>
 
           <div className="card">
@@ -457,6 +489,9 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
             <button className="btn btn-primary btn-full" onClick={() => { gravar(); avisar('Leitura salva neste aparelho.') }}>
               <Check size={16} /> Salvar
             </button>
+            <button className="btn btn-soft btn-full" onClick={() => { gravar(); setModo('cliente'); window.scrollTo(0, 0) }}>
+              <Gift size={15} /> Material para o cliente levar
+            </button>
             <div className="row">
               <button className="btn" style={{ flex: 1 }} onClick={() => window.print()}><Printer size={15} /> PDF / Imprimir</button>
               <button className="btn" style={{ flex: 1 }} onClick={gerar}><RefreshCw size={15} /> Gerar de novo</button>
@@ -466,6 +501,21 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
             </button>
           </div>
         </div>
+      )}
+
+      {termo && cliente && (
+        <TermoConsentimento
+          cliente={cliente}
+          onClose={() => setTermo(false)}
+          onAceitar={(c) => { onSalvarCliente({ ...cliente, consentimento: c }); setTermo(false) }}
+        />
+      )}
+
+      {guia && (
+        <GuiaRespiracao
+          padraoInicial={PADRAO_POR_CONDICAO[l.achados.find((a) => a.dente === r?.dentesChave?.[0])?.condicao] || 'dispersao'}
+          onClose={() => setGuia(false)}
+        />
       )}
 
       {denteAberto && (

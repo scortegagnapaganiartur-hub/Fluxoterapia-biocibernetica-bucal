@@ -55,6 +55,24 @@ export function exportarBackup(dados) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  try { localStorage.setItem('biociber:ultimoBackup', hojeISO()) } catch { /* sem storage */ }
+}
+
+export function ultimoBackup() {
+  try { return localStorage.getItem('biociber:ultimoBackup') } catch { return null }
+}
+
+export function addDias(iso, dias) {
+  const [a, m, d] = iso.slice(0, 10).split('-').map(Number)
+  const dt = new Date(a, m - 1, d + dias)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`
+}
+
+export function diasEntre(deISO, ateISO) {
+  const [a1, m1, d1] = deISO.slice(0, 10).split('-').map(Number)
+  const [a2, m2, d2] = ateISO.slice(0, 10).split('-').map(Number)
+  return Math.round((new Date(a2, m2 - 1, d2) - new Date(a1, m1 - 1, d1)) / 86400000)
 }
 
 export async function lerBackup(arquivo) {

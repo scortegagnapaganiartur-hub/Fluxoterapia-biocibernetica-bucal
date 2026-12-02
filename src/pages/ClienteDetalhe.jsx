@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Sparkles, FileSignature } from 'lucide-react'
 import ClienteForm from './ClienteForm'
+import TermoConsentimento, { textoTermo } from '../components/TermoConsentimento'
 import { dataBR } from '../lib/storage'
 import { STATUS, DENTES, ELEMENTOS } from '../data/baseConhecimento'
 
 export default function ClienteDetalhe({ cliente, leituras, onVoltar, onSalvar, onExcluir, onAbrirLeitura, onNovaLeitura }) {
   const [editar, setEditar] = useState(false)
+  const [termo, setTermo] = useState(false)
   const ordenadas = [...leituras].sort((a, b) => (a.criado_em < b.criado_em ? 1 : -1))
 
   function excluir() {
@@ -29,7 +31,27 @@ export default function ClienteDetalhe({ cliente, leituras, onVoltar, onSalvar, 
       </div>
       {cliente.observacoes && <div className="card small" style={{ marginTop: 12 }}>{cliente.observacoes}</div>}
 
-      <button className="btn btn-primary btn-full" style={{ marginTop: 14 }} onClick={onNovaLeitura}>
+      <button
+        className="card row no-print"
+        style={{ width: '100%', textAlign: 'left', marginTop: 12, ...(cliente.consentimento ? {} : { background: '#FFF6EC', borderColor: '#F0D9C0' }) }}
+        onClick={() => setTermo(true)}
+      >
+        <FileSignature size={18} color={cliente.consentimento ? 'var(--primary)' : '#8A5223'} />
+        <span className="small" style={{ color: cliente.consentimento ? 'var(--ink)' : '#8A5223' }}>
+          {cliente.consentimento ? `Termo de consentimento assinado em ${dataBR(cliente.consentimento.data)}` : 'Termo de consentimento pendente — toque para assinar'}
+        </span>
+      </button>
+
+      {cliente.consentimento && (
+        <div className="print-only" style={{ marginTop: 16 }}>
+          <div className="f-display" style={{ fontSize: 18, fontWeight: 700 }}>Termo de consentimento</div>
+          {textoTermo(cliente.nome).map((t) => <p key={t} className="small">{t}</p>)}
+          <div className="small">Assinado em {dataBR(cliente.consentimento.data)}</div>
+          {cliente.consentimento.assinatura && <img src={cliente.consentimento.assinatura} alt="Assinatura" style={{ maxWidth: 320 }} />}
+        </div>
+      )}
+
+      <button className="btn btn-primary btn-full no-print" style={{ marginTop: 14 }} onClick={onNovaLeitura}>
         <Sparkles size={16} /> Nova leitura
       </button>
 
@@ -58,6 +80,14 @@ export default function ClienteDetalhe({ cliente, leituras, onVoltar, onSalvar, 
       <button className="btn btn-danger btn-full" style={{ marginTop: 24, border: 'none', background: 'none' }} onClick={excluir}>
         Excluir cliente
       </button>
+
+      {termo && (
+        <TermoConsentimento
+          cliente={cliente}
+          onClose={() => setTermo(false)}
+          onAceitar={(c) => { onSalvar({ ...cliente, consentimento: c }); setTermo(false) }}
+        />
+      )}
 
       {editar && (
         <ClienteForm
