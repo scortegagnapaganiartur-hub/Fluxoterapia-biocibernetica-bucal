@@ -4,6 +4,7 @@ import Odontograma from '../components/Odontograma'
 import FichaDente from '../components/FichaDente'
 import Modal from '../components/Modal'
 import CampoTexto from '../components/CampoTexto'
+import RaioNascimentoCard from '../components/RaioNascimentoCard'
 import {
   AVISO, CONDICOES, SINTOMAS, DENTES, ELEMENTOS, QUADRANTES, RAIOS, STATUS,
 } from '../data/baseConhecimento'
@@ -20,6 +21,7 @@ function leituraVazia(clienteId) {
     atualizado_em: agora,
     status: 'rascunho',
     queixa: '',
+    nascimento: '',
     sintomas: [],
     achados: [],
     respostas: {},
@@ -38,6 +40,7 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
   const [novaEvolucao, setNovaEvolucao] = useState('')
 
   const cliente = clientes.find((c) => c.id === l.cliente_id)
+  const nascimento = cliente?.nascimento || l.nascimento || ''
   const marcados = useMemo(() => Object.fromEntries(l.achados.map((a) => [a.dente, a.condicao])), [l.achados])
   const perguntas = useMemo(() => gerarPerguntas(l), [l.achados, l.sintomas])
 
@@ -87,7 +90,7 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
 
   function gerar() {
     if (l.roteiro && !window.confirm('Gerar de novo substitui os textos que você editou no roteiro. Continuar?')) return
-    const roteiro = gerarRoteiro(l)
+    const roteiro = gerarRoteiro({ ...l, nascimento })
     gravar({ roteiro, status: l.status === 'rascunho' ? 'concluida' : l.status })
   }
 
@@ -168,6 +171,26 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
                 )}
               </div>
             )}
+
+            <div className="card">
+              {cliente?.nascimento ? (
+                <div className="small"><b>Nascimento:</b> {dataBR(cliente.nascimento)}</div>
+              ) : (
+                <>
+                  <label className="label" htmlFor="l-nasc">Data de nascimento</label>
+                  <input
+                    id="l-nasc"
+                    type="date"
+                    className="input"
+                    value={l.nascimento || ''}
+                    onChange={(e) => mudar({ nascimento: e.target.value })}
+                  />
+                  {cliente && <div className="tiny muted" style={{ marginTop: 4 }}>Dica: cadastre a data na ficha do cliente para não precisar digitar de novo.</div>}
+                </>
+              )}
+            </div>
+
+            <RaioNascimentoCard nascimento={nascimento} />
 
             <div className="card">
               <label className="label" htmlFor="l-queixa">Queixa principal (física e emocional)</label>
@@ -296,6 +319,8 @@ export default function Leitura({ inicial, clienteId, clientes, onSalvar, onExcl
               </select>
             </div>
           </div>
+
+          <RaioNascimentoCard nascimento={nascimento} />
 
           <div className="card">
             <div className="section-title" style={{ marginTop: 0 }}>1. Leitura sistêmica e dente-chave</div>

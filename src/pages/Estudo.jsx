@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Odontograma from '../components/Odontograma'
 import FichaDente from '../components/FichaDente'
+import RaioNascimentoCard from '../components/RaioNascimentoCard'
+import { RAIO_NASCIMENTO } from '../data/raioNascimento'
 import { QUADRANTES, ELEMENTOS, CONDICOES, RAIOS, DENTES, ALERTA_GESTANTES } from '../data/baseConhecimento'
 
 const SECOES = [
@@ -9,11 +11,13 @@ const SECOES = [
   ['quadrantes', 'Quadrantes'],
   ['dinamicas', 'Dinâmicas'],
   ['raios', 'Raios'],
+  ['nascimento', 'Raio de nascimento'],
 ]
 
 export default function Estudo() {
   const [secao, setSecao] = useState('mapa')
   const [dente, setDente] = useState(11)
+  const [data, setData] = useState('')
 
   return (
     <div className="page">
@@ -98,6 +102,31 @@ export default function Estudo() {
               <div className="small" style={{ marginTop: 6, fontStyle: 'italic', opacity: 0.9 }}>{r.visualizacao}</div>
             </div>
           ))}
+        </div>
+      )}
+
+      {secao === 'nascimento' && (
+        <div className="stack">
+          <div className="card">
+            <label className="label" htmlFor="e-nasc">Calcular pela data de nascimento</label>
+            <input id="e-nasc" type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} />
+            <div className="tiny muted" style={{ marginTop: 6 }}>
+              Soma de todos os números da data, reduzida a um algarismo. Se der 8 ou 9, diminui 7 (8 → 1º Raio, 9 → 2º Raio).
+            </div>
+          </div>
+          {data ? <RaioNascimentoCard nascimento={data} /> : (
+            <div className="stack">
+              {Object.entries(RAIO_NASCIMENTO).map(([n, info]) => (
+                <div key={n} className="card" style={{ borderLeft: `5px solid ${RAIOS[n].cor}` }}>
+                  <div style={{ fontWeight: 700 }}>{RAIOS[n].nome}</div>
+                  <div className="small muted">{info.essencia}</div>
+                  <div className="small" style={{ marginTop: 6 }}><b>Equilíbrio:</b> {info.equilibrio.join('; ')}.</div>
+                  <div className="small"><b>Fascínio:</b> {info.fascinio.join('; ')}.</div>
+                  <div className="small"><b>Processo depressivo:</b> {info.depressivo.join('; ')}.</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

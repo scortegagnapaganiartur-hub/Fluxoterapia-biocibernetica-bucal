@@ -2,6 +2,7 @@
 import {
   DENTES, ELEMENTOS, QUADRANTES, CONDICOES, SINTOMAS, RAIOS, ALERTA_GESTANTES,
 } from '../data/baseConhecimento'
+import { RAIO_NASCIMENTO, calcularRaioNascimento } from '../data/raioNascimento'
 
 const CONDICOES_TRANSMUTACAO = ['necrose_dor_aguda', 'endodontia_canal', 'carie', 'restauracao_extensa']
 
@@ -145,7 +146,7 @@ function juntar(itens) {
   return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`
 }
 
-export function gerarRoteiro({ achados = [], sintomas = [], queixa = '' }) {
+export function gerarRoteiro({ achados = [], sintomas = [], queixa = '', nascimento = '' }) {
   const pontuados = pontuarDentes(achados, sintomas)
   const chave = pontuados.slice(0, 3)
   const dentePrincipal = chave[0] || null
@@ -183,6 +184,13 @@ export function gerarRoteiro({ achados = [], sintomas = [], queixa = '' }) {
   }
   if (elementoPrincipal) {
     partesLeitura.push(`Elemento predominante: ${ELEMENTOS[elementoPrincipal].nome} (${ELEMENTOS[elementoPrincipal].orgaos}).`)
+  }
+  const nasc = calcularRaioNascimento(nascimento)
+  if (nasc) {
+    partesLeitura.push(
+      `Raio de nascimento: ${RAIOS[nasc.raio].nome} (${RAIO_NASCIMENTO[nasc.raio].essencia.toLowerCase()}). ` +
+      'Observar se os temas desta leitura mostram esse Raio em equilíbrio, em excesso (fascínio) ou em falta (processo depressivo).',
+    )
   }
   const ns = nomesSintomas(sintomas)
   if (ns.length) partesLeitura.push(`Sinais somáticos relatados: ${juntar(ns)}.`)
