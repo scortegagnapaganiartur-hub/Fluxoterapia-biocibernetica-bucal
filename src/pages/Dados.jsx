@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { exportarBackup, lerBackup, restaurarFotos } from '../lib/storage'
 import { AVISO } from '../data/baseConhecimento'
+import CardNuvem from '../components/CardNuvem'
 
-export default function Dados({ dados, onImportar }) {
+export default function Dados({ dados, onImportar, nuvem }) {
   const [msg, setMsg] = useState('')
   const [erro, setErro] = useState('')
 
@@ -27,7 +28,10 @@ export default function Dados({ dados, onImportar }) {
   function apagarTudo() {
     if (!window.confirm('Apagar TODOS os clientes e leituras deste aparelho? Faça um backup antes. Não dá para desfazer.')) return
     restaurarFotos([])
-    onImportar({ clientes: [], leituras: [], personalizacao: dados.personalizacao || {} })
+    const agora = new Date().toISOString()
+    const removidos = { ...(dados.removidos || {}) }
+    for (const x of [...dados.clientes, ...dados.leituras]) removidos[x.id] = agora
+    onImportar({ ...dados, clientes: [], leituras: [], removidos })
     setMsg('Dados apagados.')
   }
 
@@ -35,8 +39,10 @@ export default function Dados({ dados, onImportar }) {
     <div className="page">
       <div className="page-title">Backup</div>
       <div className="small muted">
-        Os dados ficam só neste aparelho, sem login e sem internet. Se trocar de celular ou limpar os dados do navegador, eles se perdem — por isso faça backup de vez em quando.
+        {nuvem?.usuario ? 'Seus dados estão neste aparelho e na nuvem. O backup em arquivo continua útil como cópia extra.' : 'Os dados ficam só neste aparelho. Se trocar de celular ou limpar os dados do navegador, eles se perdem — por isso faça backup de vez em quando (ou ative a nuvem).'}
       </div>
+
+      {nuvem && <div style={{ marginTop: 14 }}><CardNuvem nuvem={nuvem} /></div>}
 
       <div className="card" style={{ marginTop: 14 }}>
         <div className="f-mono" style={{ fontSize: 13 }}>

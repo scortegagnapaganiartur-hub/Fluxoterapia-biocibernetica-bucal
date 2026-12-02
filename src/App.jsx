@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Users, BookOpen, HardDrive } from 'lucide-react'
 import { carregar, salvar } from './lib/storage'
 import { aplicarPersonalizacao } from './lib/personalizacao'
+import useNuvem from './lib/useNuvem'
 import { AVISO } from './data/baseConhecimento'
 import Clientes from './pages/Clientes'
 import ClienteDetalhe from './pages/ClienteDetalhe'
@@ -32,7 +33,7 @@ export default function App() {
       if (valor) grupo[chave] = valor
       else delete grupo[chave]
       p[tipo] = grupo
-      return { ...d, personalizacao: p }
+      return { ...d, personalizacao: p, personalizacao_em: new Date().toISOString() }
     })
   }
 
@@ -40,11 +41,14 @@ export default function App() {
     setErroSalvar(!salvar(dados))
   }, [dados])
 
+  const nuvem = useNuvem(dados, setDados)
+
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [aba, tela])
 
-  function salvarCliente(cliente) {
+  function salvarCliente(clienteSemData) {
+    const cliente = { ...clienteSemData, atualizado_em: new Date().toISOString() }
     setDados((d) => {
       const existe = d.clientes.some((c) => c.id === cliente.id)
       return {
@@ -55,11 +59,17 @@ export default function App() {
   }
 
   function excluirCliente(id) {
-    setDados((d) => ({
-      ...d,
-      clientes: d.clientes.filter((c) => c.id !== id),
-      leituras: d.leituras.filter((l) => l.cliente_id !== id),
-    }))
+    const agora = new Date().toISOString()
+    setDados((d) => {
+      const removidos = { ...(d.removidos || {}), [id]: agora }
+      for (const l of d.leituras) if (l.cliente_id === id) removidos[l.id] = agora
+      return {
+        ...d,
+        clientes: d.clientes.filter((c) => c.id !== id),
+        leituras: d.leituras.filter((l) => l.cliente_id !== id),
+        removidos,
+      }
+    })
   }
 
   function salvarLeitura(leitura) {
@@ -73,7 +83,7 @@ export default function App() {
   }
 
   function excluirLeitura(id) {
-    setDados((d) => ({ ...d, leituras: d.leituras.filter((l) => l.id !== id) }))
+    setDados((d) => ({ ...d, leituras: d.leituras.filter((l) => l.id !== id), removidos: { ...(d.removidos || {}), [id]: new Date().toISOString() } }))
   }
 
   function trocarAba(nova) {
@@ -83,7 +93,7 @@ export default function App() {
 
   let conteudo = null
   if (aba === 'estudo') conteudo = <Estudo personalizacao={dados.personalizacao} onPersonalizar={personalizar} />
-  else if (aba === 'dados') conteudo = <Dados dados={dados} onImportar={setDados} />
+  else if (aba === 'dados') conteudo = <Dados dados={dados} onImportar={setDados} nuvem={nuvem} />
   else if (tela.tipo === 'cliente') {
     const cliente = dados.clientes.find((c) => c.id === tela.id)
     conteudo = cliente ? (

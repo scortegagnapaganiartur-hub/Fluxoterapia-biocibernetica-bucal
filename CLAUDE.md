@@ -5,7 +5,8 @@ PWA separado do app do consultório (Consult.rio) — leituras de biocibernétic
 
 ## Stack
 - React + Vite, PWA via `vite-plugin-pwa`
-- Sem backend: dados só no aparelho (localStorage, chave `biociber:v1`), com backup/restauração em arquivo JSON
+- Dados no aparelho (localStorage `biociber:v1` + fotos no IndexedDB), com backup em arquivo JSON
+- Nuvem opcional: Supabase PRÓPRIO do Biociber (nunca o do Consult.rio), ativado pelas variáveis `VITE_BIOCIBER_SUPABASE_URL` e `VITE_BIOCIBER_SUPABASE_ANON_KEY`. Tabela `biociber_estado` com RLS por usuário e bucket privado `biociber-fotos` (`supabase/biociber.sql`). Junção item a item pelo `atualizado_em`, exclusões em `removidos`.
 - Deploy: Vercel (projeto `biociber`, link https://biociber.vercel.app)
 
 ## Estrutura

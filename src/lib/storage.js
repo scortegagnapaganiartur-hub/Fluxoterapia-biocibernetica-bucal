@@ -3,7 +3,7 @@ import { todasFotos, substituirFotos } from './fotos'
 
 const CHAVE = 'biociber:v1'
 
-const VAZIO = { clientes: [], leituras: [], personalizacao: {} }
+const VAZIO = { clientes: [], leituras: [], personalizacao: {}, personalizacao_em: '', removidos: {} }
 
 export function carregar() {
   try {
@@ -14,6 +14,8 @@ export function carregar() {
       clientes: Array.isArray(dados.clientes) ? dados.clientes : [],
       leituras: Array.isArray(dados.leituras) ? dados.leituras : [],
       personalizacao: dados.personalizacao && typeof dados.personalizacao === 'object' ? dados.personalizacao : {},
+      personalizacao_em: dados.personalizacao_em || '',
+      removidos: dados.removidos && typeof dados.removidos === 'object' ? dados.removidos : {},
     }
   } catch {
     return { ...VAZIO }
@@ -85,7 +87,7 @@ export async function lerBackup(arquivo) {
   if (dados.app !== 'biociber' || !Array.isArray(dados.clientes) || !Array.isArray(dados.leituras)) {
     throw new Error('Arquivo não é um backup deste app.')
   }
-  return { clientes: dados.clientes, leituras: dados.leituras, personalizacao: dados.personalizacao || {}, fotos: Array.isArray(dados.fotos) ? dados.fotos : [] }
+  return { clientes: dados.clientes, leituras: dados.leituras, personalizacao: dados.personalizacao || {}, personalizacao_em: dados.personalizacao_em || '', removidos: dados.removidos || {}, fotos: Array.isArray(dados.fotos) ? dados.fotos : [] }
 }
 
 export async function restaurarFotos(fotos) {
